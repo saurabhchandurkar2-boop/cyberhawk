@@ -313,3 +313,38 @@ def test_store_migrates_old_db_and_prunes(tmp_path, monkeypatch):
     for n in range(6):
         s.add(f"n{n}", {"summary": {"flows": n}, "incidents": []})
     assert len(s.history()) == 3 and s.history()[0]["flows"] == 5
+
+
+def test_damaged_model_is_replaced_not_fatal(tmp_path, capsys):
+    import shutil
+    from cyberhawk import model as m
+    d = tmp_path / "m"
+    m.train_synthetic(d, rows=3000)
+    for bad in (b"not a model", b""):
+        (d / m.MODEL_FILE).write_bytes(bad)
+        app = create_app(d, tmp_path / "d.db")
+        assert app.test_client().get("/api/health").status_code == 200
+        assert (d / (m.MODEL_FILE + ".damaged")).exists()
+
+
+def test_damaged_or_missing_metrics_rebuild(tmp_path):
+    from cyberhawk import model as m
+    d = tmp_path / "m"
+    m.train_synthetic(d, rows=3000)
+    (d / "metrics.json").write_text("{broken")
+    c = create_app(d, tmp_path / "d.db").test_client()
+    assert c.get("/api/metrics").status_code == 200
+
+
+def test_wrong_object_in_model_file_is_rejected(tmp_path):
+    import joblib
+    from cyberhawk import model as m
+    joblib.dump({"a": 1}, tmp_path / m.MODEL_FILE)
+    with pytest.raises(ValueError):
+        m.Detector.load(tmp_path)
+
+
+def test_save_leaves_no_temp_file(tmp_path):
+    from cyberhawk import model as m
+    m.train_synthetic(tmp_path, rows=3000)
+    assert not list(tmp_path.glob("*.tmp"))

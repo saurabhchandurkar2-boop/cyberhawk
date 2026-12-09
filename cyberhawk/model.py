@@ -3,6 +3,8 @@ import json
 import tempfile
 from pathlib import Path
 
+import os
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -130,12 +132,17 @@ class Detector:
 
     def save(self, folder=MODEL_DIR):
         Path(folder).mkdir(parents=True, exist_ok=True)
-        joblib.dump(self, Path(folder) / MODEL_FILE)
+        tmp = Path(folder) / (MODEL_FILE + ".tmp")
+        joblib.dump(self, tmp)
+        os.replace(tmp, Path(folder) / MODEL_FILE)  # never leaves a half-written model behind
 
     @staticmethod
     def load(folder=MODEL_DIR):
         # joblib files can run code: only load models you trained yourself
-        return joblib.load(Path(folder) / MODEL_FILE)
+        found = joblib.load(Path(folder) / MODEL_FILE)
+        if not isinstance(found, Detector):
+            raise ValueError("The model file is not a CYBERHAWK detector")
+        return found
 
 
 def split_by_time(df, share=0.75):
@@ -179,6 +186,12 @@ def evaluate(train_df, test_df, windows=True, seed=42):
     return metrics
 
 
+def write_json(path, obj):
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2))
+    os.replace(tmp, path)
+
+
 def train(df, folder=MODEL_DIR, source="synthetic", test_df=None):
     """Evaluate with and without timing features, then fit the final model on all of `df`."""
     if test_df is None:
@@ -190,7 +203,7 @@ def train(df, folder=MODEL_DIR, source="synthetic", test_df=None):
     metrics["baseline"] = evaluate(train_part, test_df, windows=False)
     metrics["data_source"] = source
     Detector().fit(df).save(folder)
-    (Path(folder) / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    write_json(Path(folder) / "metrics.json", metrics)
     return metrics
 
 

@@ -54,5 +54,5 @@ def train_real(folder, out=REAL_DIR, cap=15000):
     print("Training and testing. This can take a while ...", flush=True)
     metrics = model.train(train, out, source="CIC-IDS2017 lab benchmark", test_df=test)
     metrics["train_rows"], metrics["has_ip"] = int(len(train)), has_ip
-    (Path(out) / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    model.write_json(Path(out) / "metrics.json", metrics)
     return metrics

@@ -16,15 +16,30 @@ MAX_ROWS = 100_000
 STATUSES = ("New", "In progress", "Resolved", "False alarm")
 
 
+def _load_or_rebuild(model_dir):
+    """Load the model; if it is missing or damaged, set the bad files aside and train a fresh one."""
+    try:
+        json.loads((model_dir / "metrics.json").read_text())
+        return model.Detector.load(model_dir)
+    except FileNotFoundError:
+        print("No model found. Training one on synthetic data...")
+    except Exception as err:
+        print(f"The saved model could not be used ({type(err).__name__}). Training a fresh one; "
+              "the old files are kept with a .damaged ending.")
+        for name in (model.MODEL_FILE, "metrics.json"):
+            f = model_dir / name
+            if f.exists():
+                f.replace(f.with_name(name + ".damaged"))
+    model.train_synthetic(model_dir)
+    return model.Detector.load(model_dir)
+
+
 def create_app(model_dir=model.MODEL_DIR, db_path=None, warm=False):
     app = Flask(__name__, static_folder="static")
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]  # blocks DNS rebinding
     model_dir = Path(model_dir)
-    if not (model_dir / model.MODEL_FILE).exists():
-        print("No model found. Training one on synthetic data...")
-        model.train_synthetic(model_dir)
-    detector = model.Detector.load(model_dir)
+    detector = _load_or_rebuild(model_dir)
     store = Store(db_path or model_dir / "cyberhawk.db")
 
     if warm:
