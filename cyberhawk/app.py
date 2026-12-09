@@ -1,9 +1,12 @@
 """Web API + dashboard. Local use by default."""
+import io
 import json
+import threading
 from pathlib import Path
 
 import pandas as pd
 from flask import Flask, abort, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 from . import analyst, data, model
 from .pipeline import analyse
@@ -13,7 +16,7 @@ MAX_ROWS = 100_000
 STATUSES = ("New", "In progress", "Resolved", "False alarm")
 
 
-def create_app(model_dir=model.MODEL_DIR, db_path=None):
+def create_app(model_dir=model.MODEL_DIR, db_path=None, warm=False):
     app = Flask(__name__, static_folder="static")
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]  # blocks DNS rebinding
@@ -24,11 +27,27 @@ def create_app(model_dir=model.MODEL_DIR, db_path=None):
     detector = model.Detector.load(model_dir)
     store = Store(db_path or model_dir / "cyberhawk.db")
 
+    if warm:
+        threading.Thread(target=analyst.warm_up, daemon=True).start()
+
     @app.before_request
     def same_app_only():
         # a custom header cannot be added by another website without a CORS preflight
         if request.method == "POST" and request.headers.get("X-CyberHawk") != "1":
             abort(403, "Missing X-CyberHawk header")
+
+    @app.errorhandler(HTTPException)
+    def http_error(err):
+        if not request.path.startswith("/api/"):
+            return err
+        text = {404: "Not found", 405: "Method not allowed",
+                413: "File too large (limit 20 MB)"}.get(err.code, err.description)
+        return jsonify(error=text), err.code
+
+    @app.errorhandler(Exception)
+    def crash(err):
+        app.logger.exception("Unhandled error")
+        return jsonify(error="Something went wrong while analysing this. The black window has details."), 500
 
     @app.errorhandler(ValueError)
     def bad_input(err):
@@ -78,10 +97,26 @@ def create_app(model_dir=model.MODEL_DIR, db_path=None):
         f = request.files.get("file")
         if not f or not f.filename.lower().endswith(".csv"):
             raise ValueError("Choose a .csv file")
-        df = pd.read_csv(f.stream, nrows=MAX_ROWS + 1, encoding_errors="replace")
+        raw = f.stream.read()
+        if not raw.strip():
+            raise ValueError("The file is empty")
+        first = raw[:8192].decode("utf-8", "replace").splitlines()[0]
+        sep = max(",;\t|", key=first.count)  # Excel in many countries saves with ; or tabs
+        try:
+            df = pd.read_csv(io.BytesIO(raw), sep=sep, nrows=MAX_ROWS + 1, encoding_errors="replace")
+        except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeError):
+            raise ValueError("Could not read this file as a CSV table") from None
         if len(df) > MAX_ROWS:
             raise ValueError(f"Limit is {MAX_ROWS:,} rows per scan")
         return save(f.filename[:80], df)
+
+    @app.get("/api/analyst")
+    def analyst_status():
+        return jsonify(analyst.status())
+
+    @app.post("/api/scans/<int:scan_id>/summary")
+    def summary(scan_id):
+        return jsonify(analyst.summarize(scan_or_404(scan_id)))
 
     @app.post("/api/scans/<int:scan_id>/ask")
     def ask(scan_id):

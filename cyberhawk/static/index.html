@@ -47,14 +47,14 @@ form,.filters{display:flex;gap:8px;margin:10px 0}form input,.filters input{flex:
 <section class="card s5"><h3>Priority alerts</h3><div class="feed" id="feed"></div></section>
 <section class="card s4"><h3>Assets at risk</h3><div class="scroll" id="topAssets"></div></section>
 <section class="card s4"><h3>Incident status</h3><div id="byStatus"></div></section>
-<section class="card s4"><h3>Analyst insights</h3><div id="insights" class="note"></div></section>
+<section class="card s4"><h3>Analyst insights</h3><div id="insights" class="note"></div><button class="btn ghost" id="sum">Write AI summary</button><pre id="aisum" class="note"></pre></section>
 <section class="card"><h3>Attack stages observed (MITRE ATT&amp;CK tactics)</h3><div class="chain" id="chain"></div></section>
 </main>
 
 <main class="view" id="v-Incidents">
 <section class="card s7"><h3>All incidents</h3><div class="filters"><input id="search" placeholder="Search threat or IP" aria-label="Search"><select id="sevFilter" aria-label="Severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="scroll tall" id="table"></div></section>
 <section class="card s5"><h3>Why it was flagged</h3><div id="evidence" class="note">Select an incident.</div><h3 style="margin-top:18px">AI analyst</h3><pre id="answer">Select an incident or ask a question.</pre>
-<form id="ask"><input id="q" maxlength="500" placeholder="What should I fix first?" aria-label="Question"><button class="btn">Ask</button></form><div class="note" id="engine"></div></section>
+<form id="ask"><input id="q" maxlength="500" placeholder="What should I fix first?" aria-label="Question"><button class="btn">Ask</button></form><div class="note" id="engine"></div><div class="note" id="engineStatus"></div></section>
 </main>
 
 <main class="view" id="v-Assets"><section class="card"><h3>Machines involved in incidents</h3><div class="scroll tall" id="assets"></div></section></main>
@@ -138,16 +138,19 @@ function incidentTable(){if(!scan)return;const q=$('search').value.toLowerCase()
   sel.onchange=async()=>{try{await post(`/api/scans/${scan.id}/incidents/${i.id}/status`,{status:sel.value});i.status=sel.value;summary()}catch(e){sel.value=i.status;fail(e)}};
   const tr=row([i.id,sevText(i.severity),i.name,i.source,i.flows,i.risk,sel]);tr.className='pick'+(picked===i.id?' sel':'');tr.tabIndex=0;tr.onclick=()=>pick(i);tr.onkeydown=e=>{if(e.key==='Enter'&&e.target===tr)pick(i)};return tr});
  $('table').replaceChildren(table(['#','Severity','Threat','Source','Flows','Risk','Status'],rows))}
-function evidence(i){const m=Math.max(...i.evidence.map(e=>e.impact),0);$('evidence').replaceChildren(el('p',`#${i.id} ${i.name} · ${i.mitre}`),...i.evidence.map(e=>bar(e.feature,e.impact,m,String(+e.value.toFixed(2)))),el('p','Bar = influence on the verdict. Number = observed value.'))}
+function evidence(i){if(!i.explained){$('evidence').replaceChildren(el('p',`#${i.id} ${i.name} · ${i.mitre}`),el('p','Explanations are worked out for the highest-priority incidents only, to keep large scans fast.'));return}
+ const m=Math.max(...i.evidence.map(e=>e.impact),0);$('evidence').replaceChildren(el('p',`#${i.id} ${i.name} · ${i.mitre}`),...i.evidence.map(e=>bar(e.feature,e.impact,m,String(+e.value.toFixed(2)))),el('p','Bar = influence on the verdict. Number = observed value.'))}
 function pick(i){picked=i.id;view('Incidents');incidentTable();evidence(i);ask('incident #'+i.id).catch(fail)}
-async function ask(question){if(!scan)return fail(new Error('Run a scan first.'));const r=await post(`/api/scans/${scan.id}/ask`,{question});$('answer').textContent=r.answer;$('engine').textContent='Engine: '+r.engine}
-function show(s){scan=s;picked=null;$('msg').textContent=`Scan #${s.id}: ${s.name}`;summary();timeline(s.timeline);netmap(s.incidents);incidentTable();
+async function ask(question){if(!scan)return fail(new Error('Run a scan first.'));$('answer').textContent='Thinking… (a local model can take a minute)';const r=await post(`/api/scans/${scan.id}/ask`,{question});$('answer').textContent=r.answer;$('engine').textContent='Engine: '+r.engine}
+function show(s){scan=s;picked=null;$('msg').textContent=`Scan #${s.id}: ${s.name}`+(s.summary.incidents_kept?` · showing the ${num(s.summary.incidents_kept)} highest-priority of ${num(s.summary.incidents)} incidents`:'');summary();timeline(s.timeline);netmap(s.incidents);incidentTable();
  $('topAssets').replaceChildren(table(['Machine','Worst','Risk'],s.assets.slice(0,6).map(a=>row([a.ip,sevText(a.severity),a.risk]))));$('assets').replaceChildren(assetTable(s.assets));
  $('chain').replaceChildren(...s.tactics.map(t=>{const d=el('div',null,t.incidents?'hit':'');d.append(el('b',t.incidents),el('span',t.name));return d}));
- $('evidence').textContent='Select an incident.';$('answer').textContent='Select an incident or ask a question.';$('engine').textContent=''}
+ $('evidence').textContent='Select an incident.';$('answer').textContent='Select an incident or ask a question.';$('engine').textContent='';$('aisum').textContent=''}
 async function run(url,opt){$('msg').textContent='Analysing…';try{show(await api(url,opt))}catch(e){fail(e)}}
 $('demo').onclick=()=>run('/api/demo',{method:'POST'});
 $('file').onchange=e=>{const f=new FormData();f.append('file',e.target.files[0]);run('/api/upload',{method:'POST',body:f});e.target.value=''};
+$('sum').onclick=async()=>{if(!scan)return fail(new Error('Run a scan first.'));$('aisum').textContent='Thinking…';try{const r=await post(`/api/scans/${scan.id}/summary`,{});$('aisum').textContent=r.answer+'\n\n('+r.engine+')'}catch(e){$('aisum').textContent='';fail(e)}};
+api('/api/analyst').then(a=>$('engineStatus').textContent=a.message).catch(()=>{});
 $('search').oninput=$('sevFilter').onchange=incidentTable;
 $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)ask(q).catch(fail)};
 $('export').onclick=()=>{if(!scan)return fail(new Error('Run a scan first.'));

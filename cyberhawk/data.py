@@ -7,6 +7,8 @@ import pandas as pd
 RAW = ["duration_s", "fwd_packets", "bwd_packets", "fwd_bytes", "bwd_bytes",
        "syn_count", "ack_count", "rst_count", "dst_port"]
 META = ["timestamp", "src_ip", "dst_ip"]
+OWN_COLUMNS = ["predicted", "risk", "confidence", "anomaly_score", "is_anomaly",
+               "src_flows_5m", "service_flows_5m", "src_ports_5m", "timing_variation"]
 CLASSES = ["benign", "port_scan", "brute_force", "dos", "botnet_beacon", "data_exfiltration"]
 
 
@@ -188,7 +190,8 @@ def normalise(df, require_label=False):
     missing = [c for c in RAW if c not in df.columns]
     if missing:
         raise ValueError(f"CSV is missing columns: {', '.join(missing)}")
-    df = df.copy()
+    # columns the app adds itself must never be taken from the file
+    df = df.drop(columns=[c for c in OWN_COLUMNS if c in df.columns])
     for col in RAW:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=RAW)
@@ -196,7 +199,7 @@ def normalise(df, require_label=False):
         df["duration_s"] = df["duration_s"] / 1e6  # CICFlowMeter uses microseconds
         if "label" in df:
             df["label"] = df["label"].map(_cic_label)
-    df[RAW] = df[RAW].clip(lower=0)
+    df[RAW] = df[RAW].clip(lower=0, upper=1e12)  # larger values overflow the model's 32-bit floats
     if require_label:
         if "label" not in df:
             raise ValueError("Training CSV needs a label column")

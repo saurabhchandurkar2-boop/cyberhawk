@@ -16,7 +16,7 @@ portfolio project, not a production security tool.
 - 5-minute behaviour features that only look at each flow's past
 - Per-incident explanation: which values drove the verdict
 - Dashboard with timeline, network map, incident status tracking, asset view and CSV export
-- Rule-based analyst by default; optional local LLM through Ollama (this path is untested)
+- AI analyst: a local language model (Ollama) answers questions and writes summaries from the scan evidence; falls back to built-in rules if Ollama is not available
 
     CSV -> validation -> flow + timing features -> models -> incidents -> SQLite -> Flask API -> dashboard
 
@@ -61,12 +61,32 @@ As a diagnostic, a model trained on a random mix of the botnet capture file alon
 botnet flows. That is not a like-for-like comparison, and random splits put near-identical flows on both sides,
 so it is not a performance claim. It does suggest the later pattern is learnable once examples have been seen.
 
+### Limits and hardening (v5.1)
+
+- Upload: `.csv` up to 20 MB and 100,000 rows. Comma, semicolon, tab and pipe separators are detected; a BOM is ignored.
+- Columns the app computes itself (`predicted`, `risk`, window features...) are dropped from uploads; huge numbers are capped at 1e12.
+- Large scans stay fast: the 1,000 highest-priority incidents are kept and only the top 300 get an explanation. A 100,000-row scan with 100,000 different sources takes about 6 seconds (it took roughly 15 minutes before).
+- The newest 100 scans are kept. Every bug found while hardening has a regression test (36 tests).
+
 ### Limits of this evaluation
 - Test flows come from the same attack sessions as training flows, only later.
 - A lab benchmark from 2017 is not a real network today, and the test set has far more attacks than normal traffic would.
 - Timestamps are coarse (minute-level in the file inspected), which weakens timing features.
 - Web XSS, SQL injection and Heartbleed rows are excluded.
 - Data came from a [third-party Hugging Face copy](https://huggingface.co/datasets/bvsam/cic-ids-2017).
+
+## Local AI analyst (optional, free)
+1. Install [Ollama](https://ollama.com), then run `setup_ollama.bat` (downloads `llama3.2:3b`, about 2 GB).
+2. Restart the app. The Incidents page says when the model is ready. Set `CYBERHAWK_LLM` to use another model.
+
+The model only receives a small evidence packet and runs on your own computer. Counts and priority order are computed
+by code and given to it as facts; summaries and priority answers also show those facts under the AI text. An answer is
+rejected, and the rule-based analyst answers instead, if it cites an unknown incident or address, pairs an incident
+with the wrong address, uses a number that is not in the evidence, or (for summaries and "fix first" questions) leaves
+out the computed count or first incident. Exact incident lookups never use the model.
+
+These checks catch some errors, not all. With a 3B model, wording can still be vague or misleading, so treat AI text
+as a draft and check it against the incident table. In a test run it once recommended the wrong incident type first.
 
 ## Reproduce
 Windows: run `run_windows.bat` once, then `get_data.bat` (downloads the data and trains). Otherwise:

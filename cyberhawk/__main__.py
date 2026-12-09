@@ -49,7 +49,7 @@ def main():
     else:
         from .app import create_app
         port = getattr(a, "port", 8000)
-        app = create_app()
+        app = create_app(warm=True)
         print(f"CYBERHAWK running at http://127.0.0.1:{port}")
         app.run(host="127.0.0.1", port=port)
 
