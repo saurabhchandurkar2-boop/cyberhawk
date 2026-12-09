@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CYBERHAWK</title>
+<style>
+:root{--bg:#070c13;--side:#0a111b;--card:#0f1826;--line:#1d2a3d;--text:#e6edf5;--mute:#8b9bb0;--acc:#f5a524;--Critical:#ff4d5e;--High:#ff8a3d;--Medium:#f2c744;--Low:#4da3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,Segoe UI,sans-serif;display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh}
+h1{margin:0 8px;font-size:17px;letter-spacing:3px}h1 b{color:var(--acc)}aside small{display:block;margin:4px 8px 18px;color:var(--mute);font-size:10px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:var(--mute);padding:10px;cursor:pointer;font:inherit}
+nav button.on{color:var(--text);background:#152235;border-left-color:var(--acc)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+header h2{margin:0;font-size:16px;margin-right:auto}
+.btn{background:var(--acc);color:#111;border:0;border-radius:6px;padding:8px 12px;font:600 12px system-ui,sans-serif;cursor:pointer}
+.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+#msg{color:var(--acc);padding:8px 16px 0;min-height:28px}
+.view{display:none;padding:4px 16px 20px;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}.view.on{display:grid}
+.card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0;grid-column:span 12}
+h3{margin:0 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:var(--mute)}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}
+.tiles{grid-column:1/-1;display:grid;gap:12px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tiles .card{grid-column:auto}.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:11px}
+.scroll{overflow:auto}.tall{max-height:560px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500;position:sticky;top:0;background:var(--card)}tr.pick{cursor:pointer}tr.pick:hover,tr.sel{background:#182538}
+.sev{font-weight:700}.note{color:var(--mute);font-size:12px}
+.bar{display:grid;grid-template-columns:140px 1fr 48px;gap:8px;align-items:center;margin:6px 0}.bar i{display:block;height:7px;border-radius:4px;background:var(--acc);min-width:2px}.bar em{font-style:normal;text-align:right;color:var(--mute)}
+.donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.donut svg{width:120px;flex:none}.key{display:grid;grid-template-columns:10px auto auto;gap:4px 8px;align-items:center}.key i{width:10px;height:10px;border-radius:2px}
+svg{display:block;max-width:100%}.wave{width:100%;cursor:crosshair}.wave .flow{opacity:0;stroke-dasharray:14 70;pointer-events:none}.wave.live .flow{opacity:.75;animation:flow 1.2s linear infinite}.wave.live{filter:drop-shadow(0 0 5px #f5a52466)}@keyframes flow{to{stroke-dashoffset:-84}}.net{width:100%}.net path{transition:opacity .2s}.net .flow{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:2 26;opacity:0;pointer-events:none}.net:hover .flow,.net:focus-within .flow{opacity:.85;animation:flow .9s linear infinite}.net path.dim,.net:hover path.dim{opacity:.07}.node{cursor:pointer;outline:none}.node:hover text,.node:focus text{fill:var(--text)}@media(prefers-reduced-motion:reduce){.net .flow{display:none}}@media(prefers-reduced-motion:reduce){.wave.live .flow{animation:none;opacity:0}}svg text{fill:var(--mute);font-size:11px}
+.feed div{border-left:3px solid;padding:4px 0 4px 9px;margin-bottom:8px;cursor:pointer}.feed small{display:block;color:var(--mute)}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center}.chain div{border:1px solid var(--line);border-radius:8px;padding:10px 4px;color:var(--mute)}.chain div.hit{border-color:var(--High);color:var(--text)}.chain b{display:block;font-size:20px}
+pre{white-space:pre-wrap;margin:0;font:12px/1.6 ui-monospace,Consolas,monospace}
+input,select{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px;font:inherit}
+form,.filters{display:flex;gap:8px;margin:10px 0}form input,.filters input{flex:1;min-width:0}
+@media(max-width:800px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
+@media(max-width:700px){body{display:block}aside{position:static;height:auto}nav{display:flex;flex-wrap:wrap}nav button{width:auto}.s3,.s4,.s5{grid-column:span 12}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.chain{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<aside><h1>CYBER<b>HAWK</b></h1><small>Detect. Analyze. Understand. Defend.</small><nav id="nav"></nav></aside>
+<div>
+<header><h2 id="title">Overview</h2><button class="btn" id="demo">Scan demo traffic</button>
+<label class="btn ghost">Upload flow CSV<input id="file" type="file" accept=".csv" hidden></label><button class="btn ghost" id="export">Export incidents</button></header>
+<div id="msg" role="status">Run a scan to fill the dashboard.</div>
+
+<main class="view on" id="v-Overview">
+<section class="tiles" id="tiles"></section>
+<section class="card s4"><h3>Incidents by severity</h3><div id="bySeverity"></div></section>
+<section class="card s8"><h3>Flagged flows over time</h3><div id="timeline"></div></section>
+<section class="card s7"><h3>Network map: who is hitting what</h3><div id="map"></div></section>
+<section class="card s5"><h3>Priority alerts</h3><div class="feed" id="feed"></div></section>
+<section class="card s4"><h3>Assets at risk</h3><div class="scroll" id="topAssets"></div></section>
+<section class="card s4"><h3>Incident status</h3><div id="byStatus"></div></section>
+<section class="card s4"><h3>Analyst insights</h3><div id="insights" class="note"></div></section>
+<section class="card"><h3>Attack stages observed (MITRE ATT&amp;CK tactics)</h3><div class="chain" id="chain"></div></section>
+</main>
+
+<main class="view" id="v-Incidents">
+<section class="card s7"><h3>All incidents</h3><div class="filters"><input id="search" placeholder="Search threat or IP" aria-label="Search"><select id="sevFilter" aria-label="Severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="scroll tall" id="table"></div></section>
+<section class="card s5"><h3>Why it was flagged</h3><div id="evidence" class="note">Select an incident.</div><h3 style="margin-top:18px">AI analyst</h3><pre id="answer">Select an incident or ask a question.</pre>
+<form id="ask"><input id="q" maxlength="500" placeholder="What should I fix first?" aria-label="Question"><button class="btn">Ask</button></form><div class="note" id="engine"></div></section>
+</main>
+
+<main class="view" id="v-Assets"><section class="card"><h3>Machines involved in incidents</h3><div class="scroll tall" id="assets"></div></section></main>
+<main class="view" id="v-India"><section class="card"><h3>Cyber security incidents recorded by CERT-In (lakh)</h3><div id="india"></div>
+<p class="note">National context only. These figures are not used to train or run the detector and are not detections from your scan.<br>
+Sources: 2020–2024, <a href="https://eparlib.sansad.in/bitstream/123456789/2996228/1/AU4482_lw15QF.pdf" target="_blank" rel="noopener noreferrer">Lok Sabha answer</a>;
+2025 ("over 29.44 lakh" handled), <a href="https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jan/doc2026123764501.pdf" target="_blank" rel="noopener noreferrer">PIB, January 2026</a>.</p></section></main>
+<main class="view" id="v-Model"><section class="card"><h3>Real benchmark data</h3><div id="real" class="note">Not trained yet. Put the CIC-IDS2017 CSV files in the data folder and run train_real.bat, then restart.</div></section>
+<section class="card"><h3>Demo model scorecard</h3><div id="metrics" class="note"></div></section></main>
+</div>
+<script>
+const $=id=>document.getElementById(id),SEV=['Critical','High','Medium','Low'],STATUS={New:'#4da3ff','In progress':'#f2c744',Resolved:'#3ecf8e','False alarm':'#8b9bb0'};
+let scan=null,picked=null;
+// textContent only: uploaded data is never parsed as HTML
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
+const color=s=>`var(--${s})`,num=n=>n.toLocaleString(),pct=v=>(v*100).toFixed(1)+'%';
+async function api(url,opt={}){opt.headers={'X-CyberHawk':'1',...(opt.headers||{})};const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed ('+r.status+')');return j}
+const fail=e=>$('msg').textContent=e.message;
+const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function view(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+name));[...$('nav').children].forEach(b=>b.classList.toggle('on',b.textContent===name));$('title').textContent=name}
+['Overview','Incidents','Assets','India','Model'].forEach((n,i)=>{const b=el('button',n,i?'':'on');b.onclick=()=>view(n);$('nav').append(b)});
+function table(heads,rows){const t=el('table'),h=el('tr');heads.forEach(x=>h.append(el('th',x)));t.append(h,...rows);return t}
+function row(cells){const tr=el('tr');cells.forEach(c=>{if(c instanceof Node){const td=el('td');td.append(c);tr.append(td)}else tr.append(el('td',c))});return tr}
+function sevText(s){const e=el('span',s,'sev');e.style.color=color(s);return e}
+function bar(label,v,max,text){const d=el('div',null,'bar'),t=el('div'),i=el('i');i.style.width=(max?v/max*100:0)+'%';t.append(i);d.append(el('span',label),t,el('em',text));return d}
+function donut(box,parts){const total=parts.reduce((a,p)=>a+p[1],0),s=svg('svg',{viewBox:'0 0 42 42',role:'img'}),key=el('div',null,'key');let off=25;
+ s.append(svg('circle',{cx:21,cy:21,r:15.9,fill:'none',stroke:'var(--line)','stroke-width':6}));
+ for(const [name,v,c] of parts){const share=total?v/total*100:0;if(v)s.append(svg('circle',{cx:21,cy:21,r:15.9,fill:'none',stroke:c,'stroke-width':6,'stroke-dasharray':`${share} ${100-share}`,'stroke-dashoffset':off}));off-=share;
+  const dot=el('i');dot.style.background=c;key.append(dot,el('span',name),el('b',v))}
+ s.append(svg('text',{x:21,y:23.5,'text-anchor':'middle',style:'fill:var(--text);font-size:8px;font-weight:700'},total));
+ const d=el('div',null,'donut');d.append(s,key);box.replaceChildren(d)}
+let stopWave=()=>{};
+function timeline(t){stopWave();const keys=Object.keys(t.series);if(!keys.length){$('timeline').replaceChildren(el('p','No timestamps in this scan.','note'));return}
+ const n=t.series[keys[0]].length,max=Math.max(...SEV.flatMap(s=>t.series[s]),1),s=svg('svg',{viewBox:'0 0 600 180',role:'img',class:'wave','aria-label':'Flagged flows over time by severity'});
+ const X=i=>34+i*(560/(n-1)),Y=v=>140-v/max*122,calm=matchMedia('(prefers-reduced-motion: reduce)');
+ // horizontal control points: the curve never overshoots the real values
+ function path(sev,phase,amp){const pts=t.series[sev].map((v,i)=>[X(i),Math.min(140,Y(v)+amp*Math.sin(i*1.1-phase))]);let d=`M${pts[0]}`;
+  for(let i=1;i<n;i++){const [px,py]=pts[i-1],[x,y]=pts[i],mx=(px+x)/2;d+=` C${mx},${py} ${mx},${y} ${x},${y}`}return d}
+ const waves=[...SEV].reverse().map(sev=>{const area=svg('path',{fill:color(sev),opacity:.13}),line=svg('path',{fill:'none',stroke:color(sev),'stroke-width':1.8}),flow=svg('path',{fill:'none',stroke:'#fff','stroke-width':1.4,class:'flow'});s.append(area,line,flow);return {sev,area,line,flow}});
+ function draw(phase,amp){for(const w of waves){const d=path(w.sev,phase,amp);w.line.setAttribute('d',d);w.flow.setAttribute('d',d);w.area.setAttribute('d',d+` L${X(n-1)},140 L${X(0)},140 Z`)}}
+ const guide=svg('line',{y1:12,y2:140,stroke:'var(--mute)','stroke-dasharray':'3 3',visibility:'hidden'});
+ s.append(guide,svg('line',{x1:32,y1:140,x2:600,y2:140,stroke:'var(--line)'}),svg('text',{x:0,y:20},max),svg('text',{x:0,y:140},0),svg('text',{x:34,y:155},t.start),svg('text',{x:598,y:155,'text-anchor':'end'},t.end));
+ SEV.forEach((sev,i)=>s.append(svg('rect',{x:190+i*70,y:166,width:8,height:8,fill:color(sev)}),svg('text',{x:202+i*70,y:174},sev)));
+ const hint='Move your cursor over the wave to see counts.',tip=el('p',hint,'note');let frame=0,amp=0,over=false;
+ function tick(now){amp+=((over?4:0)-amp)*0.08;if(!over&&amp<0.05){amp=0;frame=0;draw(0,0);return}draw(now/180,amp);frame=requestAnimationFrame(tick)}
+ s.onpointerenter=()=>{over=true;s.classList.add('live');if(!calm.matches&&!frame)frame=requestAnimationFrame(tick)};
+ s.onpointermove=e=>{const box=s.getBoundingClientRect(),x=(e.clientX-box.left)/box.width*600,i=Math.max(0,Math.min(n-1,Math.round((x-34)/(560/(n-1)))));
+  guide.setAttribute('x1',X(i));guide.setAttribute('x2',X(i));guide.setAttribute('visibility','visible');tip.textContent=`Time slot ${i+1} of ${n}: `+SEV.map(v=>`${v} ${t.series[v][i]}`).join(' · ')};
+ s.onpointerleave=()=>{over=false;s.classList.remove('live');guide.setAttribute('visibility','hidden');tip.textContent=hint};
+ stopWave=()=>cancelAnimationFrame(frame);draw(0,0);$('timeline').replaceChildren(s,tip)}
+function netmap(all){const seen=new Set(),first=[],rest=[];for(const i of all)(seen.has(i.type)?rest:(seen.add(i.type),first)).push(i);
+ // one source of every threat type first, then the next worst
+ const edges=[];for(const i of [...first,...rest])for(const t of i.targets)if(i.source!=='unknown'&&t!=='unknown')edges.push([i,t]);
+ const sources=[...new Set(edges.map(e=>e[0].source))].slice(0,10);const used=edges.filter(e=>sources.includes(e[0].source));
+ const targets=[...new Set(used.map(e=>e[1]))].slice(0,10);if(!used.length){$('map').replaceChildren(el('p','No IP addresses in this scan.','note'));return}
+ const H=Math.max(sources.length,targets.length)*26+20,s=svg('svg',{viewBox:`0 0 500 ${H}`,role:'img',class:'net'}),links=[],y=(a,v)=>(a.indexOf(v)+.5)*(H/a.length);
+ for(const [i,t] of used){if(!targets.includes(t))continue;const a=y(sources,i.source),b=y(targets,t);const p=svg('path',{d:`M130 ${a} C250 ${a} 250 ${b} 370 ${b}`,fill:'none',stroke:color(i.severity),'stroke-width':Math.min(1+Math.log10(i.flows),3.5),opacity:.65});p.append(svg('title',{},`${i.source} → ${t}: ${i.name}`));const dots=svg('path',{d:p.getAttribute('d'),class:'flow'});s.append(p,dots);links.push({i,t,parts:[p,dots]})}
+ const hint='Hover the map to see traffic flow. Point at a machine to trace its connections.',tip=el('p',hint,'note');
+ // pointing at one machine fades every connection that does not involve it
+ function trace(ip){for(const l of links){const on=!ip||l.i.source===ip||l.t===ip;l.parts.forEach(x=>x.classList.toggle('dim',!on))}
+  const mine=links.filter(l=>l.i.source===ip||l.t===ip);tip.textContent=ip?`${ip}: ${mine.length} connection(s) · ${[...new Set(mine.map(l=>l.i.name))].join(', ')}`:hint}
+ function node(ip,...shapes){const g=svg('g',{class:'node',tabindex:0});g.append(...shapes);g.onpointerenter=g.onfocus=()=>trace(ip);g.onpointerleave=g.onblur=()=>trace();s.append(g)}
+ for(const v of sources){const worst=used.find(e=>e[0].source===v)[0].severity;node(v,svg('circle',{cx:130,cy:y(sources,v),r:5,fill:color(worst)}),svg('text',{x:118,y:y(sources,v)+4,'text-anchor':'end'},v))}
+ for(const v of targets)node(v,svg('rect',{x:366,y:y(targets,v)-5,width:10,height:10,fill:'var(--text)'}),svg('text',{x:384,y:y(targets,v)+4},v));
+ $('map').replaceChildren(s,tip,el('p','Left: sources (one of each threat type, then the worst). Right: targets. Line colour = severity.','note'))}
+function assetTable(list){return table(['Machine','Worst','Risk','As source','As target'],list.map(a=>row([a.ip,sevText(a.severity),a.risk,a.as_source,a.as_target])))}
+const open_=()=>scan.incidents.filter(i=>i.status==='New'||i.status==='In progress');
+function summary(){const inc=scan.incidents,open=open_(),count=s=>open.filter(i=>i.severity===s).length;
+ $('tiles').replaceChildren(...[['Flows analysed',scan.summary.flows],['Flows flagged',scan.summary.alerts],['Open incidents',open.length],['Open critical',count('Critical'),'Critical'],['Open high',count('High'),'High'],['Machines involved',scan.assets.length]].map(([label,v,sev])=>{const d=el('div',null,'card tile'),b=el('b',num(v));if(sev)b.style.color=color(sev);d.append(b,el('span',label));return d}));
+ donut($('bySeverity'),SEV.map(s=>[s,inc.filter(i=>i.severity===s).length,color(s)]));
+ donut($('byStatus'),Object.entries(STATUS).map(([n,c])=>[n,inc.filter(i=>i.status===n).length,c]));
+ $('feed').replaceChildren(...(open.length?open.slice(0,6).map(i=>{const d=el('div');d.style.borderColor=color(i.severity);d.tabIndex=0;d.append(el('b',i.name),el('small',`${i.source} · ${i.flows} flows · ${i.severity}`));d.onclick=()=>pick(i);d.onkeydown=e=>{if(e.key==='Enter')pick(i)};return d}):[el('p','No open incidents.','note')]));
+ const notes=[];if(open.length){const t=open[0];notes.push(`Start with #${t.id}: ${t.name} from ${t.source}.`);
+  const weak=open.filter(i=>i.flows<3).length;if(weak)notes.push(`${weak} open incident(s) rest on only 1–2 flows. Treat them as possible false alarms.`);
+  const big=[...open].sort((a,b)=>b.bytes_sent-a.bytes_sent)[0];notes.push(`Largest outbound volume: ${big.source}, ${(big.bytes_sent/1e6).toFixed(1)} MB (${big.name}).`)}else notes.push('Nothing open. That does not prove the network is clean.');
+ $('insights').replaceChildren(...notes.map(n=>el('p',n)))}
+function incidentTable(){if(!scan)return;const q=$('search').value.toLowerCase(),f=$('sevFilter').value;
+ const rows=scan.incidents.filter(i=>(!f||i.severity===f)&&(i.name+' '+i.source+' '+i.targets.join(' ')).toLowerCase().includes(q)).slice(0,200).map(i=>{
+  const sel=el('select');Object.keys(STATUS).forEach(s=>sel.append(el('option',s)));sel.value=i.status;sel.setAttribute('aria-label','Status of incident '+i.id);sel.onclick=e=>e.stopPropagation();
+  sel.onchange=async()=>{try{await post(`/api/scans/${scan.id}/incidents/${i.id}/status`,{status:sel.value});i.status=sel.value;summary()}catch(e){sel.value=i.status;fail(e)}};
+  const tr=row([i.id,sevText(i.severity),i.name,i.source,i.flows,i.risk,sel]);tr.className='pick'+(picked===i.id?' sel':'');tr.tabIndex=0;tr.onclick=()=>pick(i);tr.onkeydown=e=>{if(e.key==='Enter'&&e.target===tr)pick(i)};return tr});
+ $('table').replaceChildren(table(['#','Severity','Threat','Source','Flows','Risk','Status'],rows))}
+function evidence(i){const m=Math.max(...i.evidence.map(e=>e.impact),0);$('evidence').replaceChildren(el('p',`#${i.id} ${i.name} · ${i.mitre}`),...i.evidence.map(e=>bar(e.feature,e.impact,m,String(+e.value.toFixed(2)))),el('p','Bar = influence on the verdict. Number = observed value.'))}
+function pick(i){picked=i.id;view('Incidents');incidentTable();evidence(i);ask('incident #'+i.id).catch(fail)}
+async function ask(question){if(!scan)return fail(new Error('Run a scan first.'));const r=await post(`/api/scans/${scan.id}/ask`,{question});$('answer').textContent=r.answer;$('engine').textContent='Engine: '+r.engine}
+function show(s){scan=s;picked=null;$('msg').textContent=`Scan #${s.id}: ${s.name}`;summary();timeline(s.timeline);netmap(s.incidents);incidentTable();
+ $('topAssets').replaceChildren(table(['Machine','Worst','Risk'],s.assets.slice(0,6).map(a=>row([a.ip,sevText(a.severity),a.risk]))));$('assets').replaceChildren(assetTable(s.assets));
+ $('chain').replaceChildren(...s.tactics.map(t=>{const d=el('div',null,t.incidents?'hit':'');d.append(el('b',t.incidents),el('span',t.name));return d}));
+ $('evidence').textContent='Select an incident.';$('answer').textContent='Select an incident or ask a question.';$('engine').textContent=''}
+async function run(url,opt){$('msg').textContent='Analysing…';try{show(await api(url,opt))}catch(e){fail(e)}}
+$('demo').onclick=()=>run('/api/demo',{method:'POST'});
+$('file').onchange=e=>{const f=new FormData();f.append('file',e.target.files[0]);run('/api/upload',{method:'POST',body:f});e.target.value=''};
+$('search').oninput=$('sevFilter').onchange=incidentTable;
+$('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)ask(q).catch(fail)};
+$('export').onclick=()=>{if(!scan)return fail(new Error('Run a scan first.'));
+ // leading apostrophe stops spreadsheet apps treating a cell as a formula
+ const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ const lines=[['id','severity','threat','source','targets','flows','risk','status','mitre'],...scan.incidents.map(i=>[i.id,i.severity,i.name,i.source,i.targets.join(' '),i.flows,i.risk,i.status,i.mitre])];
+ const a=el('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=`cyberhawk_scan_${scan.id}.csv`;a.click();URL.revokeObjectURL(a.href)};
+[['2020',1158208],['2021',1402809],['2022',1391457],['2023',1592917],['2024',2041360],['2025',2944000]].forEach(([year,v])=>$('india').append(bar(year,v,2944000,(v/1e5).toFixed(2))));
+function realScore(m){const wrap=el('div',null,'scroll');wrap.append(table(['Class','Recall','Precision','Test rows'],Object.entries(m.per_class).map(([k,r])=>row([k.replaceAll('_',' '),pct(r.recall),pct(r.precision),num(r.support)]))));
+ $('real').replaceChildren(el('p',`${m.data_source}: trained on ${num(m.train_rows)} flows, tested on ${num(m.test_rows)} later flows.`),el('p',`Macro F1 ${m.macro_f1.toFixed(3)} (without timing features ${m.baseline.macro_f1.toFixed(3)}). False alarms ${pct(m.false_positive_rate)}.`),wrap,el('p','Demo scans on the dashboard still use the demo model.'))}
+api('/api/metrics').then(m=>{if(m.real)realScore(m.real);const o=m.baseline,rows=[['Macro F1',o.macro_f1.toFixed(3),m.macro_f1.toFixed(3)],['False alarms on normal traffic',pct(o.false_positive_rate),pct(m.false_positive_rate)]];
+ if('scheduled_false_alarm_rate' in m)rows.push(['False alarms on scheduled health checks',pct(o.scheduled_false_alarm_rate),pct(m.scheduled_false_alarm_rate)]);
+ for(const [k,v] of Object.entries(m.unseen_attack_detection))rows.push(['Never trained on '+k.replaceAll('_',' ')+': share flagged',pct(o.unseen_attack_detection[k]),pct(v)]);
+ const wrap=el('div',null,'scroll');wrap.append(table(['Measure','Flow only','With timing'],rows.map(row)));
+ $('metrics').replaceChildren(el('p',`Tested on ${num(m.test_rows)} unseen flows (${m.data_source} data).`),wrap)}).catch(()=>{});
+// scans saved by older versions lack the dashboard data
+api('/api/scans').then(async h=>{if(h.length){const s=await api('/api/scans/'+h[0].id);if(s.timeline)show(s)}}).catch(()=>{});
+</script></body></html>
