@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.svg" alt="CYBERHAWK animated waveform banner" width="100%"></p>
+
 # CYBERHAWK
 **AI-Powered Cybersecurity Intelligence & Threat Detection Platform**
 *Detect. Analyze. Understand. Defend.*
