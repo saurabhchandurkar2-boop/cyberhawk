@@ -348,3 +348,22 @@ def test_save_leaves_no_temp_file(tmp_path):
     from cyberhawk import model as m
     m.train_synthetic(tmp_path, rows=3000)
     assert not list(tmp_path.glob("*.tmp"))
+
+
+# ---- v6 PDF report ----
+def test_pdf_report_downloads_and_is_a_pdf(client):
+    scan = client.post("/api/demo", headers=H).get_json()
+    r = client.get(f"/api/scans/{scan['id']}/report.pdf")
+    assert r.status_code == 200 and r.mimetype == "application/pdf"
+    assert r.data.startswith(b"%PDF") and len(r.data) > 5000
+    assert client.get("/api/scans/9999/report.pdf").status_code == 404
+
+
+def test_pdf_handles_empty_scan_and_hostile_text(folder):
+    from cyberhawk import report
+    quiet = analyse(model.Detector.load(folder), data.normalise(data.generate(300, seed=5, noise=0).query("label == 'benign'")))
+    quiet.update(id=1, name="<b>x</b>&<script>", created="now")
+    assert report.build_pdf(quiet).startswith(b"%PDF")
+    busy = analyse(model.Detector.load(folder), data.normalise(data.generate(1500, seed=7, noise=0)))
+    busy.update(id=2, name="a & b <i>", created="now")
+    assert report.build_pdf(busy).startswith(b"%PDF")

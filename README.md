@@ -63,6 +63,10 @@ As a diagnostic, a model trained on a random mix of the botnet capture file alon
 botnet flows. That is not a like-for-like comparison, and random splits put near-identical flows on both sides,
 so it is not a performance claim. It does suggest the later pattern is learnable once examples have been seen.
 
+### PDF report (v6)
+
+After a scan, press **PDF report** on the dashboard (or open `/api/scans/<id>/report.pdf`). It has the totals, an activity chart, the attack stages seen, an incident table and the top 15 incidents with evidence and suggested actions. Needs `reportlab` (in `requirements.txt`).
+
 ### Limits and hardening (v5.1)
 
 - Upload: `.csv` up to 20 MB and 100,000 rows. Comma, semicolon, tab and pipe separators are detected; a BOM is ignored.

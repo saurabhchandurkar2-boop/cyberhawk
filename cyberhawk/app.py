@@ -5,10 +5,10 @@ import threading
 from pathlib import Path
 
 import pandas as pd
-from flask import Flask, abort, jsonify, request
+from flask import Flask, Response, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from . import analyst, data, model
+from . import analyst, data, model, report
 from .pipeline import analyse
 from .store import Store
 
@@ -128,6 +128,12 @@ def create_app(model_dir=model.MODEL_DIR, db_path=None, warm=False):
     @app.get("/api/analyst")
     def analyst_status():
         return jsonify(analyst.status())
+
+    @app.get("/api/scans/<int:scan_id>/report.pdf")
+    def report_pdf(scan_id):
+        pdf = report.build_pdf(scan_or_404(scan_id))
+        return Response(pdf, mimetype="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="cyberhawk_report_{scan_id}.pdf"'})
 
     @app.post("/api/scans/<int:scan_id>/summary")
     def summary(scan_id):

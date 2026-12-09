@@ -36,7 +36,7 @@ form,.filters{display:flex;gap:8px;margin:10px 0}form input,.filters input{flex:
 <aside><h1>CYBER<b>HAWK</b></h1><small>Detect. Analyze. Understand. Defend.</small><nav id="nav"></nav></aside>
 <div>
 <header><h2 id="title">Overview</h2><button class="btn" id="demo">Scan demo traffic</button>
-<label class="btn ghost">Upload flow CSV<input id="file" type="file" accept=".csv" hidden></label><button class="btn ghost" id="export">Export incidents</button></header>
+<label class="btn ghost">Upload flow CSV<input id="file" type="file" accept=".csv" hidden></label><button class="btn ghost" id="export">Export incidents</button><button class="btn ghost" id="pdf">PDF report</button></header>
 <div id="msg" role="status">Run a scan to fill the dashboard.</div>
 
 <main class="view on" id="v-Overview">
@@ -153,6 +153,7 @@ $('sum').onclick=async()=>{if(!scan)return fail(new Error('Run a scan first.'));
 api('/api/analyst').then(a=>$('engineStatus').textContent=a.message).catch(()=>{});
 $('search').oninput=$('sevFilter').onchange=incidentTable;
 $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)ask(q).catch(fail)};
+$('pdf').onclick=()=>{if(!scan)return fail(new Error('Run a scan first.'));const a=el('a');a.href=`/api/scans/${scan.id}/report.pdf`;a.click()};
 $('export').onclick=()=>{if(!scan)return fail(new Error('Run a scan first.'));
  // leading apostrophe stops spreadsheet apps treating a cell as a formula
  const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
